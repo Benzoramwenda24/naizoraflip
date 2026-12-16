@@ -23,7 +23,7 @@ import {
 import type { AuthInfo, DerivAccount, AuthState, AuthConfig } from '@deriv/core';
 import { useAppTranslations } from '@/components/custom/i18n-provider';
 import { readStoredLanguage } from '@/lib/i18n';
-
+const REFERRAL_LINK = 'https://t.deriv.link?t=TQAD75UAKKBV';
 function getAuthConfig(lang?: string): AuthConfig {
   const config: AuthConfig = {
     clientId: process.env.NEXT_PUBLIC_DERIV_APP_ID ?? '',
@@ -49,7 +49,7 @@ function getAuthConfig(lang?: string): AuthConfig {
       .join(' ');
   }
 
-  const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK ?? '';
+  const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK || REFERRAL_LINK;
   if (referralLink) {
     const referral = parseReferralLink(referralLink);
     if (referral) {
@@ -93,7 +93,7 @@ function getAuthConfig(lang?: string): AuthConfig {
 let pendingReferral: ReturnType<typeof resolveReferralViaProxy> | null = null;
 
 export function prefetchAuthReferral(): void {
-  const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK ?? '';
+  const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK || REFERRAL_LINK;
   if (!referralLink) return;
   pendingReferral = resolveReferralViaProxy(referralLink);
 }
@@ -106,7 +106,7 @@ async function getAuthConfigWithReferral(lang?: string): Promise<AuthConfig> {
   const config = getAuthConfig(lang);
   if (!config.affiliateToken) {
     try {
-      const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK ?? '';
+      const referralLink = process.env.NEXT_PUBLIC_DERIV_REFERRAL_LINK || REFERRAL_LINK;
       const pending = pendingReferral ?? resolveReferralViaProxy(referralLink);
       pendingReferral = null;
       const resolved = await pending;
@@ -335,8 +335,10 @@ export function useAuth(): UseAuthReturn {
 
   // Initiate sign-up — adds prompt=registration and partner attribution params
   const signUp = useCallback(async () => {
-    await initiateSignUp(await getAuthConfigWithReferral(currentLang));
-  }, [currentLang]);
+    if (typeof window !== 'undefined') {
+      window.location.assign(REFERRAL_LINK);
+    }
+  }, []);
 
   // Logout: close WS (handled by useDerivWS cleanup), clear storage, reset state
   const logout = useCallback(() => {
